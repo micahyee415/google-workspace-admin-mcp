@@ -1,0 +1,71 @@
+# Cloud Run service definition for the Google Workspace Admin MCP server.
+#
+# Single-container. Claude.ai users authenticate with per-user @example.com Google
+# OAuth (identity only). Google Workspace Admin SDK access happens server-side
+# via keyless domain-wide delegation — see src/googleClient.ts.
+#
+# DEPLOY: gcloud builds submit --config cloudbuild.yaml --project your-gcp-project --substitutions=SHORT_SHA=$(git rev-parse --short HEAD)
+
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: google-workspace-admin-mcp
+  labels:
+    cloud.googleapis.com/location: us-central1
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "1"
+    spec:
+      # Dedicated least-privilege runtime SA (not the default compute SA).
+      serviceAccountName: run-sa@your-gcp-project.iam.gserviceaccount.com
+      containerConcurrency: 80
+      timeoutSeconds: 300
+      containers:
+        - name: google-workspace-admin-mcp
+          image: gcr.io/your-gcp-project/google-workspace-admin-mcp
+          ports:
+            - name: http1
+              containerPort: 8080
+          env:
+            - name: ALLOWED_DOMAIN
+              value: "example.com"
+            # Per-user allowlist on top of the domain check (comma-separated).
+            - name: ALLOWED_USERS
+              value: "admin@example.com"
+            # Deterministic Cloud Run URL (uses your project number) — used in
+            # OAuth metadata responses; verify against status.url after deploy.
+            - name: SERVER_URL
+              value: "https://google-workspace-admin-mcp-123456789012.us-central1.run.app"
+            # Explicit DWD identity (security review M2) — matches the lazy env
+            # reads in src/clients.ts; non-secret, so plain values are fine here.
+            - name: DWD_SERVICE_ACCOUNT
+              value: "dwd-sa@your-gcp-project.iam.gserviceaccount.com"
+            - name: GWS_ADMIN_SUBJECT
+              value: "admin@example.com"
+            # OAuth client IDs are public identifiers (visible in browser URLs) —
+            # plain value here; only the client SECRET lives in Secret Manager.
+            - name: GOOGLE_CLIENT_ID
+              value: "123456789012-your-oauth-client-id.apps.googleusercontent.com"
+            - name: GOOGLE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: gws-admin-oauth-secret
+                  key: latest
+            # Slack never-reuse check (users.lookupByEmail, users:read.email
+            # scope) — fail closed: tools refuse availability if unset.
+            - name: SLACK_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: slack-bot-token
+                  key: latest
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+            initialDelaySeconds: 10
+            periodSeconds: 30

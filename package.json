@@ -1,0 +1,30 @@
+{
+  "name": "google-workspace-admin-mcp",
+  "version": "1.0.0",
+  "description": "Create-only Google Workspace admin MCP server for employee onboarding \u2014 Google OAuth domain restriction, per-user allowlist, and keyless domain-wide delegation.",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc && node dist/index.js",
+    "test": "tsc && node --test dist/test/googleClient.test.js dist/test/tempPassword.test.js dist/test/allowlist.test.js dist/test/auth.test.js dist/test/audit.test.js dist/test/guards.test.js dist/test/email-template.test.js dist/test/clients.test.js dist/test/slackCheck.test.js dist/test/tools.test.js dist/test/registration.test.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "express": "^5.2.1",
+    "googleapis": "^173.0.0",
+    "google-auth-library": "10.5.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}
