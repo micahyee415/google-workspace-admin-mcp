@@ -1,5 +1,5 @@
 # -- Stage 1: Build TypeScript --
-FROM node:22-slim AS builder
+FROM node:25-slim AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -8,7 +8,7 @@ COPY src/ ./src/
 RUN npm run build
 
 # -- Stage 2: Production runtime --
-FROM node:22-slim
+FROM node:25-slim
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
